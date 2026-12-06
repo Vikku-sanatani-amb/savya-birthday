@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js'
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
+const SIGNAL_BARS = 12
 
 export function getParams() {
   return new URLSearchParams(window.location.search)
@@ -64,6 +65,9 @@ function parts(ms) {
 }
 
 export function mountGate(root, onUnlocked) {
+  const bars = Array.from({ length: SIGNAL_BARS }, () => '<i></i>').join('')
+  const { day, month } = CONFIG.birthday
+
   root.innerHTML = `
     <div class="gate">
       <div class="gate__sky" aria-hidden="true">
@@ -75,13 +79,23 @@ export function mountGate(root, onUnlocked) {
         <span class="gate__spark gate__spark--3">✦</span>
       </div>
 
+      <div class="gate__hud" aria-hidden="true">
+        <span>TX · ${pad(day)}${pad(month)}</span>
+        <span class="gate__hud-live"><em></em> SURPRISE LOCKED</span>
+      </div>
+
+      <div class="gate__orb" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="gate__ghost" aria-hidden="true">${pad(day)}.${pad(month)}</span>
+
       <div class="gate__card">
-        <p class="eyebrow">a little surprise</p>
+        <p class="eyebrow">// ek chhota surprise</p>
+
         <div class="gate__unicorn">
           <img src="${import.meta.env.BASE_URL}media/unicorn.jpg" alt="" />
         </div>
+
         <h1 class="gate__title">${CONFIG.herName} ke liye<br /><em>ek surprise</em></h1>
-        <p class="gate__date">${dateLabel()}</p>
+        <p class="gate__for">for <strong>${CONFIG.herName}</strong></p>
 
         <div class="count" role="timer">
           <div class="count__unit"><b data-unit="days">00</b><i>days</i></div>
@@ -90,11 +104,21 @@ export function mountGate(root, onUnlocked) {
           <div class="count__unit"><b data-unit="seconds">00</b><i>sec</i></div>
         </div>
 
-        <p class="gate__meta">unlocks ${dateLabel()} · 00:00 IST</p>
+        <p class="gate__meta">unlocks <span>${dateLabel()} · 00:00 IST</span></p>
+
+        <div class="signal" aria-hidden="true">
+          <span class="signal__label">wait</span>
+          <span class="signal__bars">${bars}</span>
+        </div>
+
         <p class="gate__teaser">${CONFIG.tagline}</p>
+        <div class="gate__rule" aria-hidden="true"><i></i></div>
+        <p class="gate__foot">private surprise · one little girl only</p>
       </div>
 
-      <p class="gate__foot">made with pyaar · ${CONFIG.fromName.toLowerCase()} ke haath se</p>
+      <div class="gate__marquee" aria-hidden="true">
+        <div>${dateLabel()} · 00:00 IST · FOR ${CONFIG.herName} · A LITTLE SURPRISE · ${dateLabel()} · 00:00 IST · FOR ${CONFIG.herName} · A LITTLE SURPRISE ·</div>
+      </div>
     </div>
   `
 
@@ -104,9 +128,16 @@ export function mountGate(root, onUnlocked) {
     minutes: root.querySelector('[data-unit="minutes"]'),
     seconds: root.querySelector('[data-unit="seconds"]'),
   }
+  const barNodes = root.querySelectorAll('.signal__bars i')
 
   let timer = 0
   const last = {}
+
+  const fillSignal = (daysLeft) => {
+    const progress = 1 - Math.min(1, daysLeft / 365)
+    const lit = Math.max(1, Math.round(progress * SIGNAL_BARS))
+    barNodes.forEach((bar, i) => bar.classList.toggle('on', i < lit))
+  }
 
   const tick = () => {
     const remaining = unlockMs() - nowMs()
@@ -123,6 +154,7 @@ export function mountGate(root, onUnlocked) {
         last[key] = value
       }
     })
+    fillSignal(p.days)
   }
 
   tick()
