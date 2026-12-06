@@ -437,7 +437,7 @@ body.is-locked {
 .polaroid img {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: 9px;
   background: #ffeaf2;

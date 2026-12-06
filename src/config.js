@@ -25,10 +25,12 @@ export const CONFIG = {
   },
 
   gallery: [
-    { file: 'unicorn.jpg', caption: 'chhoti si unicorn' },
-    { file: 'rainbow.jpg', caption: 'tumhare liye ek rainbow' },
-    { file: 'balloons.jpg', caption: 'balloons aur pyaar' },
-    { file: 'teddy.jpg', caption: 'teddy ka gift' },
+    { file: 'savya-1.jpg', caption: 'pink frock wali pari' },
+    { file: 'savya-2.jpg', caption: 'helmet wali heroine' },
+    { file: 'savya-3.jpg', caption: 'papa ke saath' },
+    { file: 'savya-4.jpg', caption: 'chhoti si gudda' },
+    { file: 'savya-5.jpg', caption: 'red dress me masti' },
+    { file: 'savya-6.jpg', caption: 'cake, balloons aur pura parivaar' },
   ],
 
   game: {
