@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js'
+import { PHOTOS_ENDPOINT, baseHeaders } from './api.js'
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
 const SIGNAL_BARS = 12
@@ -20,10 +21,35 @@ export function getPreviewKey() {
   }
 }
 
-export function isPreview() {
+let previewOk = false
+
+/**
+ * Key code me kahin nahi hai — Supabase Edge Function server par check karta hai.
+ * Function down / network fail ho to preview nahi khulta (safe fallback).
+ */
+export async function resolvePreview() {
   const key = getPreviewKey()
-  if (!key) return false
-  return key.trim().toLowerCase() === String(CONFIG.previewKey || '').trim().toLowerCase()
+  if (!key) {
+    previewOk = false
+    return false
+  }
+
+  try {
+    const res = await fetch(`${PHOTOS_ENDPOINT}?check=1`, {
+      headers: { ...baseHeaders(), 'x-preview-key': key.trim() },
+      cache: 'no-store',
+    })
+    const data = await res.json()
+    previewOk = data?.ok === true
+  } catch {
+    previewOk = false
+  }
+
+  return previewOk
+}
+
+export function isPreview() {
+  return previewOk
 }
 
 /** Asli waqt, ya preview me ?now=2026-12-25T00:05 testing ke liye. */

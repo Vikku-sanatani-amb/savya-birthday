@@ -1,25 +1,19 @@
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile } from 'node:fs/promises'
 import { defineConfig } from 'vite'
-import { CONFIG } from './src/config.js'
 
 const BASE = '/'
 
 /**
- * GitHub Pages par extra entry points: 404 fallback aur preview key ka page,
- * dono built index.html ki copies (assets absolute hote hain).
+ * GitHub Pages par 404 fallback: built index.html ki copy.
+ * Preview key ab kahin build me nahi jaati (?key= query se aati hai).
  */
-function extraPages() {
+function notFoundFallback() {
   return {
-    name: 'extra-pages',
+    name: '404-fallback',
     apply: 'build',
     async closeBundle() {
       try {
         await copyFile('dist/index.html', 'dist/404.html')
-        const key = String(CONFIG.previewKey || '').trim()
-        if (key) {
-          await mkdir(`dist/key=${key}`, { recursive: true })
-          await copyFile('dist/index.html', `dist/key=${key}/index.html`)
-        }
       } catch {
         /* build output missing — kuch copy karne ko nahi */
       }
@@ -29,5 +23,5 @@ function extraPages() {
 
 export default defineConfig({
   base: BASE,
-  plugins: [extraPages()],
+  plugins: [notFoundFallback()],
 })

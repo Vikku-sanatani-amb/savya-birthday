@@ -1,8 +1,10 @@
 /**
  * Savya ki photos — Supabase private bucket (`savya-photos`) se, signed URLs ke saath.
- * Bucket private hai: koi bhi bina function ke image nahi khol sakta.
- * Ye function server par date check karta hai (25 Dec 2026, 00:00 IST),
- * tab hi signed URLs deta hai. Repo me photos nahi hain.
+ *
+ * - Bucket private hai: koi bhi bina function ke image nahi khol sakta.
+ * - Date check server par: 25 Dec 2026, 00:00 IST ke baad hi signed URLs.
+ * - Preview key bhi server par (secret `PREVIEW_KEY`) — site ke code me nahi.
+ *   `?check=1` sirf key sahi hai ya nahi batata (gate ke liye).
  */
 
 const BUCKET = 'savya-photos'
@@ -12,7 +14,7 @@ const LINK_TTL_SECONDS = 60 * 60 * 6
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-photo-key',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-preview-key',
   'Access-Control-Max-Age': '86400',
 }
 
@@ -22,17 +24,22 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   })
 
+const norm = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405)
 
-  const now = Date.now()
-  const previewKey = (Deno.env.get('PHOTO_PREVIEW_KEY') ?? '').trim()
-  const givenKey = (req.headers.get('x-photo-key') ?? '').trim()
-
-  const isUnlocked = now >= UNLOCK_AT
+  const previewKey = norm(Deno.env.get('PREVIEW_KEY') ?? Deno.env.get('PHOTO_PREVIEW_KEY'))
+  const givenKey = norm(req.headers.get('x-preview-key'))
   const isPreview = previewKey.length > 0 && givenKey.length > 0 && givenKey === previewKey
 
+  // Gate sirf "key sahi hai?" poochta hai — koi photo nahi.
+  if (new URL(req.url).searchParams.get('check') === '1') {
+    return json({ ok: isPreview })
+  }
+
+  const isUnlocked = Date.now() >= UNLOCK_AT
   if (!isUnlocked && !isPreview) {
     return json({ locked: true, unlockAt: new Date(UNLOCK_AT).toISOString() })
   }

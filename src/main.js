@@ -1,7 +1,7 @@
 import './style.css'
 import { CONFIG } from './config.js'
 import { burst, initConfetti } from './js/confetti.js'
-import { isPreview, isUnlocked, mountGate } from './js/gate.js'
+import { isPreview, isUnlocked, mountGate, resolvePreview } from './js/gate.js'
 import { hardenPage } from './js/protect.js'
 import { mountStory } from './js/story.js'
 
@@ -36,10 +36,12 @@ function startStory() {
   burst(window.innerWidth / 2, window.innerHeight * 0.34, 46)
 }
 
-if (isUnlocked()) {
-  startStory()
-} else {
-  document.body.classList.add('is-locked')
-  gateEl.hidden = false
-  mountGate(gateEl, startStory)
-}
+resolvePreview().then(() => {
+  if (isUnlocked()) {
+    startStory()
+  } else {
+    document.body.classList.add('is-locked')
+    gateEl.hidden = false
+    mountGate(gateEl, startStory)
+  }
+})

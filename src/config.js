@@ -10,9 +10,6 @@ export const CONFIG = {
   /* Jab site apne aap khule: 25 December 2026, 00:00 IST */
   birthday: { year: 2026, month: 12, day: 25 },
 
-  /* Preview link: site/key=savya-2026 (ya ?key=savya-2026) */
-  previewKey: 'savya-2026',
-
   tagline: 'Ek chhoti si duniya, sirf tumhare liye.',
 
   wish: {
