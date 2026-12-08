@@ -2,7 +2,10 @@ import './style.css'
 import { CONFIG } from './config.js'
 import { burst, initConfetti } from './js/confetti.js'
 import { isPreview, isUnlocked, mountGate } from './js/gate.js'
+import { hardenPage } from './js/protect.js'
 import { mountStory } from './js/story.js'
+
+hardenPage()
 
 initConfetti(document.getElementById('confetti'))
 
