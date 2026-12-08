@@ -1,7 +1,10 @@
 import { CONFIG } from '../config.js'
 import { burst, rain } from './confetti.js'
+import { fetchPhotos } from './photos.js'
 
 const MEDIA = `${import.meta.env.BASE_URL}media/`
+const BLANK_PIXEL =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 const BALLOON_COLORS = ['pink', 'mint', 'lav', 'blue', 'sun', 'peach', 'pink']
 
 function candySVG() {
@@ -36,17 +39,18 @@ export function mountStory(root) {
     <section class="section">
       <p class="eyebrow">thodi si tasveerein</p>
       <h2 class="section__title">${CONFIG.herName} ki duniya</h2>
-      <div class="gallery">
+      <div class="gallery" data-gallery>
         ${CONFIG.gallery
           .map(
             (item) => `
-          <figure class="polaroid">
-            <img src="${MEDIA}${item.file}" alt="${item.caption}" loading="lazy" />
+          <figure class="polaroid" data-photo="${item.file}">
+            <img src="${BLANK_PIXEL}" alt="${item.caption}" loading="lazy" />
             <figcaption>${item.caption}</figcaption>
           </figure>`,
           )
           .join('')}
       </div>
+      <p class="gallery__note" data-gallery-note hidden></p>
     </section>
 
     <section class="section">
@@ -93,6 +97,60 @@ export function mountStory(root) {
   mountGame(root)
   mountLetter(root)
   mountCake(root)
+  mountPhotos(root)
+}
+
+function note(el, text) {
+  if (!el) return
+  el.textContent = text
+  el.hidden = false
+}
+
+/**
+ * Photos private bucket se: pehle placeholder, phir signed URL aa jaye to image lag jati hai.
+ * Birthday se pehle server "locked" kehta hai — page khud thodi-thodi der me dobara try karta hai,
+ * taaki 00:00 IST par bina refresh ke photos aa jayein.
+ */
+function mountPhotos(root) {
+  const figures = Array.from(root.querySelectorAll('[data-photo]'))
+  const noteEl = root.querySelector('[data-gallery-note]')
+  let tries = 0
+
+  const load = async () => {
+    try {
+      const data = await fetchPhotos()
+      tries += 1
+
+      if (data && data.locked) {
+        if (tries === 1) note(noteEl, 'Tasveerein 25 December, 00:00 IST par khul jayengi.')
+        if (tries <= 60) window.setTimeout(load, 15000)
+        return
+      }
+
+      const photos = (data && data.photos) || {}
+      let shown = 0
+
+      figures.forEach((figure) => {
+        const name = figure.getAttribute('data-photo')
+        const img = figure.querySelector('img')
+        const url = name ? photos[name] : null
+        if (!url || !img) return
+
+        shown += 1
+        img.addEventListener('load', () => figure.classList.add('is-loaded'), { once: true })
+        img.src = url
+      })
+
+      if (shown) noteEl.hidden = true
+      else note(noteEl, 'Tasveerein abhi available nahi hain.')
+    } catch {
+      tries += 1
+      if (tries <= 3) window.setTimeout(load, 3000)
+      else note(noteEl, 'Tasveerein load nahi ho payi — thodi der baad page refresh karo.')
+    }
+  }
+
+  load()
 }
 
 function mountGame(root) {
