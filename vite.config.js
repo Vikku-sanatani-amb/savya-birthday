@@ -2,7 +2,7 @@ import { copyFile, mkdir } from 'node:fs/promises'
 import { defineConfig } from 'vite'
 import { CONFIG } from './src/config.js'
 
-const BASE = '/savya-birthday/'
+const BASE = '/'
 
 /**
  * GitHub Pages par extra entry points: 404 fallback aur preview key ka page,
